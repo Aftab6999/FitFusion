@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="max-w-3xl mx-auto">
+
+    <h1 class="text-3xl font-bold mb-6">Admin — Users</h1>
+
+    {% for u in users %}
+        <div class="bg-gray-800 p-4 rounded mb-3">
+            <p><strong>ID:</strong> {{ u.id }}</p>
+            <p><strong>Email:</strong> {{ u.email }}</p>
+            <p><strong>Name:</strong> {{ u.profile.name }}</p>
+            <p><strong>Created:</strong> {{ u.created_at }}</p>
+        </div>
+    {% endfor %}
+
+</div>
+
+{% endblock %}

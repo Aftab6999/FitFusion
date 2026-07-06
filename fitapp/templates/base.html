@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>FitFusion</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <style>
+    body { font-family: "Inter", sans-serif; background: linear-gradient(180deg,#071024 0%, #0f172a 100%); color: #e6eef8; }
+    .glass-nav { backdrop-filter: blur(8px); background: rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .card { background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border: 1px solid rgba(255,255,255,0.04); box-shadow: 0 8px 30px rgba(2,6,23,0.6); border-radius: 14px; }
+    a, button { transition: .18s ease; }
+    /* utility for small text on dark cards */
+    .muted { color: #98a2b3; }
+    /* heatmap helper (used elsewhere) */
+    .heat-box { width: 16px; height: 16px; border-radius: 4px; background: #0f172a; display:inline-block; }
+  </style>
+</head>
+
+<body class="antialiased">
+
+  <!-- NAV -->
+  <nav class="glass-nav fixed top-0 left-0 right-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold">FF</div>
+        <div class="text-xl font-semibold">FitFusion</div>
+      </a>
+
+      <div class="hidden md:flex items-center gap-6">
+        {% if current_user.is_authenticated %}
+          <a href="/" class="hover:text-blue-300">Dashboard</a>
+          <a href="/profile" class="hover:text-blue-300">Profile</a>
+          <a href="/food" class="hover:text-blue-300">Food Log</a>
+          <a href="/workout" class="hover:text-blue-300">Workout Log</a>
+          <a href="/weight" class="hover:text-blue-300">Weight</a>
+          <a href="/logout" class="text-red-400 hover:text-red-300">Logout</a>
+        {% else %}
+          <a href="/login" class="hover:text-blue-300">Login</a>
+        {% endif %}
+      </div>
+
+      <!-- mobile menu -->
+      <div class="md:hidden">
+        <button id="menuBtn" class="p-2 rounded bg-white/5">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- mobile sidebar -->
+  <div id="mobileMenu" class="fixed top-0 right-0 h-full w-64 transform translate-x-full transition-transform z-40">
+    <div class="p-6 bg-[#071024] h-full">
+      <div class="mb-4">
+        <a href="/" class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white">FF</div>
+          <div class="font-semibold">FitFusion</div>
+        </a>
+      </div>
+      <nav class="space-y-3">
+        {% if current_user.is_authenticated %}
+          <a href="/" class="block py-2">Dashboard</a>
+          <a href="/profile" class="block py-2">Profile</a>
+          <a href="/food" class="block py-2">Food Log</a>
+          <a href="/workout" class="block py-2">Workout Log</a>
+          <a href="/weight" class="block py-2">Weight</a>
+          <a href="/logout" class="block py-2 text-red-400">Logout</a>
+        {% else %}
+          <a href="/login" class="block py-2">Login</a>
+        {% endif %}
+      </nav>
+    </div>
+  </div>
+
+  <!-- content -->
+  <main class="pt-20 pb-16">
+    <div class="max-w-6xl mx-auto px-4">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="text-center text-sm text-gray-400 py-6">
+    Built with ❤️ by FitFusion
+  </footer>
+
+  <script>
+    // simple menu toggle
+    const menuBtn = document.getElementById("menuBtn");
+    const mobileMenu = document.getElementById("mobileMenu");
+    if (menuBtn) {
+      menuBtn.addEventListener("click", () => {
+        if (mobileMenu.style.transform === "translateX(0%)") mobileMenu.style.transform = "translateX(100%)";
+        else mobileMenu.style.transform = "translateX(0%)";
+      });
+    }
+    // small GSAP entrance
+    gsap.from("main > div", { opacity: 0, y: 8, duration: 0.6 });
+  </script>
+
+</body>
+</html>

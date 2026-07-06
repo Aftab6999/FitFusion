@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="max-w-4xl mx-auto p-2">
+  <h1 class="text-3xl font-bold mb-6">Workout Log</h1>
+
+  <!-- NEW BUTTONS -->
+  <div class="flex gap-3 mb-6">
+      <a href="/reports/pdf" class="px-3 py-2 bg-red-600 rounded hover:bg-red-700">📄 Weekly PDF</a>
+      <a href="/badges" class="px-3 py-2 bg-amber-400 text-black rounded hover:bg-amber-500">🏅 Badges</a>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-6 mb-8">
+
+    <!-- left: log form -->
+    <div>
+      <form method="POST" class="card p-6 rounded-xl mb-6" id="logForm">
+        <label class="block mb-2 text-gray-300 font-semibold">Workout Type</label>
+        <select id="typeField" name="type" class="p-2 rounded text-black w-full mb-3">
+          <option value="strength">Strength</option>
+          <option value="cardio">Cardio</option>
+          <option value="yoga">Yoga</option>
+          <option value="hiit">HIIT</option>
+        </select>
+
+        <div id="muscleGroupWrap" class="mb-3 hidden">
+          <label class="block mb-1 text-gray-300 font-semibold">Muscle Group</label>
+          <select id="muscleGroup" class="p-2 rounded w-full text-black">
+            <option value="full">Full Body</option>
+            <option value="chest">Chest</option>
+            <option value="back">Back</option>
+            <option value="legs">Legs</option>
+            <option value="shoulders">Shoulders</option>
+            <option value="arms">Arms</option>
+            <option value="core">Core</option>
+          </select>
+        </div>
+
+        <label class="block mb-2 text-gray-300 font-semibold">Where are you training?</label>
+        <div class="flex gap-2 mb-3">
+          <button type="button" id="homeBtn" class="modeBtn px-3 py-1 rounded border bg-blue-600 text-white">Home</button>
+          <button type="button" id="gymBtn" class="modeBtn px-3 py-1 rounded border">Gym</button>
+        </div>
+        <input type="hidden" id="modeHidden" name="mode" value="home">
+
+        <label class="block mb-2 text-gray-300 font-semibold">Duration (minutes)</label>
+        <input id="durationField" name="duration" class="p-2 rounded text-black w-full mb-3" placeholder="Duration (minutes)" required>
+
+        <label class="block mb-2 text-gray-300 font-semibold">Pre-workout note (optional)</label>
+        <input id="preNotes" name="pre_notes" class="p-2 rounded text-black w-full mb-3" placeholder="energy, warmup">
+
+        <label class="block mb-2 text-gray-300 font-semibold">Post-workout note (optional)</label>
+        <input id="postNotes" name="post_notes" class="p-2 rounded text-black w-full mb-3" placeholder="fatigue, improvements">
+
+        <input type="hidden" id="detailsField" name="details" value="">
+
+        <div class="flex gap-2">
+          <button id="submitBtn" class="bg-green-600 hover:bg-green-700 py-2 px-4 rounded-lg">Log Workout</button>
+          <button type="button" id="clearPlanBtn" class="bg-gray-600 hover:bg-gray-500 py-2 px-4 rounded-lg">Clear Plan</button>
+        </div>
+      </form>
+
+      <h3 class="text-lg font-semibold mt-4">Quick tips</h3>
+      <ul class="text-sm muted mt-2">
+        <li>Pick a suggested plan on the right and click "Use this plan" to auto-attach exercise details.</li>
+        <li>For strength training, use the weight suggestions for beginner/intermediate/pro as a guide.</li>
+      </ul>
+    </div>
+
+    <!-- right: suggestion -->
+    <div class="card p-4">
+      <h3 class="text-xl font-semibold mb-3">Suggested workout for you</h3>
+
+      <p class="muted mb-2">Goal: <strong id="goalLabel">{{ profile.goal or 'maintain' }}</strong> • Level: <strong id="currentLevel">{{ suggested_plan.level or 'beginner' }}</strong></p>
+
+      <div class="flex gap-2 mb-3">
+        <button class="levelBtn px-3 py-1 rounded border" data-level="beginner">Beginner</button>
+        <button class="levelBtn px-3 py-1 rounded border" data-level="intermediate">Intermediate</button>
+        <button class="levelBtn px-3 py-1 rounded border" data-level="pro">Pro</button>
+      </div>
+
+      <div class="flex items-center gap-2 mb-3">
+        <label class="muted">Type:</label>
+        <select id="typeSelector" class="p-2 rounded text-black ml-2">
+          <option value="strength">Strength</option>
+          <option value="cardio">Cardio</option>
+          <option value="yoga">Yoga</option>
+          <option value="hiit">HIIT</option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="text-sm muted">Estimated time: <strong id="estMinutes">{{ suggested_plan.estimated_minutes or 20 }}</strong> min</label>
+      </div>
+
+      <div id="planContainer" class="space-y-3 mb-3"></div>
+
+      <div class="mt-4 flex gap-2">
+        <button id="usePlanBtn" class="bg-blue-600 px-3 py-2 rounded text-white">Use this plan</button>
+        <button id="refreshPlanBtn" class="bg-indigo-600 px-3 py-2 rounded text-white">Refresh</button>
+      </div>
+
+      <p class="muted text-xs mt-3">Tip: Refresh cycles alternatives (different seed) for variety.</p>
+    </div>
+
+  </div>
+
+  <h2 class="text-xl font-semibold mb-4">History</h2>
+
+  {% for w in logs %}
+    <div class="card p-4 rounded mb-3">
+      <div class="flex justify-between items-start">
+        <div>
+          <div class="font-semibold">{{ w.type }} — {{ w.duration_min }} min</div>
+          <div class="text-xs muted mt-1">{{ w.est_calories_burn }} cal {% if w.equipment %}• details attached{% endif %}</div>
+        </div>
+        <div>
+          {% if w.equipment %}
+            <button class="px-2 py-1 bg-gray-600 rounded text-sm view-details-btn" data-details='{{ w.equipment|tojson|safe }}'>View</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+
+</div>
+
+<!-- modal -->
+<div id="planModal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center z-50">
+  <div class="bg-white rounded p-4 max-w-xl w-full text-black">
+    <h3 class="font-semibold mb-2">Plan Details</h3>
+    <pre id="planModalContent" class="text-sm overflow-auto max-h-80"></pre>
+    <div class="mt-3 text-right">
+      <button class="px-3 py-1 rounded bg-gray-300" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // safe profile from server (object keys: goal, training_level, lifestyle) passed by main.py as plain dict
+  const profile = {{ profile|tojson|safe }};
+  let currentGoal = profile.goal || "maintain";
+  let currentLevel = profile.training_level || "beginner";
+  let currentMode = (profile.lifestyle || "home").toLowerCase().includes("gym") ? "gym" : "home";
+  let currentType = "strength";
+  let currentMuscle = "full";
+  let seed = 1;
+  let currentPlan = {{ suggested_plan|tojson|safe }};
+
+  // DOM
+  const planContainer = document.getElementById("planContainer");
+  const estMinutesEl = document.getElementById("estMinutes");
+  const typeSelector = document.getElementById("typeSelector");
+  const muscleGroupWrap = document.getElementById("muscleGroupWrap");
+  const muscleGroup = document.getElementById("muscleGroup");
+  const homeBtn = document.getElementById("homeBtn");
+  const gymBtn = document.getElementById("gymBtn");
+  const refreshBtn = document.getElementById("refreshPlanBtn");
+  const usePlanBtn = document.getElementById("usePlanBtn");
+  const detailsField = document.getElementById("detailsField");
+  const durationField = document.getElementById("durationField");
+  const typeField = document.getElementById("typeField");
+
+  // render
+  function renderPlan(plan) {
+    currentPlan = plan;
+    estMinutesEl.innerText = plan.estimated_minutes || 20;
+    planContainer.innerHTML = "";
+    const header = document.createElement("div");
+    header.className = "text-sm muted mb-2";
+    header.innerHTML = `<strong>Type:</strong> ${plan.type} • <strong>Est:</strong> ${plan.estimated_minutes || 20} min`;
+    planContainer.appendChild(header);
+
+    (plan.exercises || []).forEach(ex => {
+      const div = document.createElement("div");
+      div.className = "bg-gray-800 p-3 rounded";
+      div.innerHTML = `<div class="font-semibold">${ex.name}</div>
+                       <div class="text-sm muted">Sets: ${ex.sets} • Reps: ${ex.reps} ${ex.weight_pct ? '• Weight: ' + Math.round(ex.weight_pct*100) + '%' : ''}</div>
+                       <div class="text-xs muted italic">${ex.notes || ''}</div>`;
+      planContainer.appendChild(div);
+    });
+  }
+
+  // fetch plan
+  function fetchPlan() {
+    const url = `/api/workout/suggest?goal=${encodeURIComponent(currentGoal)}&level=${encodeURIComponent(currentLevel)}&mode=${encodeURIComponent(currentMode)}&type=${encodeURIComponent(currentType)}&muscle_group=${encodeURIComponent(currentMuscle)}&seed=${seed}`;
+    fetch(url).then(r=>r.json()).then(plan=>{
+      renderPlan(plan);
+    }).catch(e=>console.error("plan fetch", e));
+  }
+
+  // initial render
+  renderPlan(currentPlan);
+
+  // level buttons
+  document.querySelectorAll(".levelBtn").forEach(b => b.addEventListener("click", ()=> {
+    currentLevel = b.dataset.level || currentLevel;
+    document.getElementById("currentLevel").innerText = currentLevel;
+    seed = 1;
+    fetchPlan();
+  }));
+
+  // type selector
+  typeSelector.addEventListener("change", () => {
+    currentType = typeSelector.value;
+    // show muscle selector only for strength
+    if (currentType === "strength") muscleGroupWrap.classList.remove("hidden"); else muscleGroupWrap.classList.add("hidden");
+    seed = 1;
+    fetchPlan();
+  });
+
+  // muscle selector
+  muscleGroup.addEventListener("change", () => {
+    currentMuscle = muscleGroup.value;
+    seed = 1;
+    fetchPlan();
+  });
+
+  // mode toggle
+  homeBtn.addEventListener("click", ()=> {
+    currentMode = "home";
+    homeBtn.classList.add("bg-blue-600","text-white");
+    gymBtn.classList.remove("bg-blue-600","text-white");
+    document.getElementById("modeHidden").value = "home";
+    seed = 1;
+    fetchPlan();
+  });
+  gymBtn.addEventListener("click", ()=> {
+    currentMode = "gym";
+    gymBtn.classList.add("bg-blue-600","text-white");
+    homeBtn.classList.remove("bg-blue-600","text-white");
+    document.getElementById("modeHidden").value = "gym";
+    seed = 1;
+    fetchPlan();
+  });
+
+  // refresh cycles seed
+  refreshBtn.addEventListener("click", ()=> {
+    seed += 1;
+    fetchPlan();
+  });
+
+  // use plan attaches JSON to hidden field and sets duration & type
+  usePlanBtn.addEventListener("click", ()=> {
+    detailsField.value = JSON.stringify(currentPlan || {});
+    durationField.value = currentPlan.estimated_minutes || durationField.value;
+    typeField.value = currentPlan.type || typeField.value;
+    alert("Plan attached — press Log Workout to save session.");
+  });
+
+  // clear attached
+  document.getElementById("clearPlanBtn").addEventListener("click", ()=> {
+    detailsField.value = "";
+    alert("Attached plan cleared.");
+  });
+
+  // view modal for history details
+  document.querySelectorAll(".view-details-btn").forEach(btn => {
+    btn.addEventListener("click", ()=> {
+      let details = btn.getAttribute("data-details");
+      try {
+        const parsed = JSON.parse(details);
+        document.getElementById("planModalContent").innerText = JSON.stringify(parsed, null, 2);
+      } catch(e) {
+        document.getElementById("planModalContent").innerText = details;
+      }
+      document.getElementById("planModal").classList.remove("hidden");
+      document.getElementById("planModal").classList.add("flex");
+    });
+  });
+
+  function closeModal() {
+    document.getElementById("planModal").classList.add("hidden");
+    document.getElementById("planModal").classList.remove("flex");
+  }
+</script>
+
+<style>
+  #planModal { display: none; }
+  #planModal.flex { display: flex; }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const workoutType = document.getElementById("workoutType");
+    const muscleWrap = document.getElementById("muscleGroupWrap");
+
+    function toggleMuscleGroup() {
+        if (workoutType.value === "strength") {
+            muscleWrap.classList.remove("hidden");
+        } else {
+            muscleWrap.classList.add("hidden");
+        }
+    }
+
+    // Initial check
+    toggleMuscleGroup();
+
+    // On change
+    workoutType.addEventListener("change", toggleMuscleGroup);
+});
+</script>
+
+
+{% endblock %}

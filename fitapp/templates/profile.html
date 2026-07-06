@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <div class="card p-6 rounded-xl">
+    <h2 class="text-2xl font-semibold mb-4">Your Profile</h2>
+
+
+    <!-- NEW BUTTONS -->
+  <div class="flex gap-3 mb-6">
+      <a href="/badges" class="px-3 py-2 bg-yellow-400 rounded-lg text-black hover:bg-yellow-500">🏅 View Badges</a>
+      <!--<a href="/reminders" class="px-3 py-2 bg-indigo-500 rounded-lg hover:bg-indigo-600">⏰ Email Reminders</a>-->
+  </div>
+
+    <form method="POST" class="space-y-3">
+      <label class="muted">Name</label>
+      <input name="name" value="{{ profile.name }}" class="w-full p-2 rounded text-black">
+
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="muted">Age</label>
+          <input name="age" value="{{ profile.age }}" class="w-full p-2 rounded text-black">
+        </div>
+        <div>
+          <label class="muted">Height (cm)</label>
+          <input name="height" value="{{ profile.height_cm }}" class="w-full p-2 rounded text-black">
+        </div>
+        <div>
+          <label class="muted">Weight (kg)</label>
+          <input name="weight" value="{{ profile.weight_kg }}" class="w-full p-2 rounded text-black">
+        </div>
+      </div>
+
+      <label class="muted">Gender</label>
+      <select name="gender" class="w-full p-2 rounded text-black">
+        <option value="male" {% if profile.gender == 'male' %}selected{% endif %}>Male</option>
+        <option value="female" {% if profile.gender == 'female' %}selected{% endif %}>Female</option>
+        <option value="other" {% if profile.gender == 'other' %}selected{% endif %}>Other</option>
+      </select>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="muted">Goal</label>
+          <select name="goal" class="w-full p-2 rounded text-black">
+            <option value="cut" {% if profile.goal=='cut' %}selected{% endif %}>Cut</option>
+            <option value="bulk" {% if profile.goal=='bulk' %}selected{% endif %}>Bulk</option>
+            <option value="maintain" {% if profile.goal=='maintain' %}selected{% endif %}>Maintain</option>
+            <option value="lean bulk" {% if profile.goal=='lean bulk' %}selected{% endif %}>Lean Bulk</option>
+          </select>
+        </div>
+        <div>
+          <label class="muted">Activity level</label>
+          <select name="activity_level" class="w-full p-2 rounded text-black">
+            <option value="sedentary" {% if profile.activity_level=='sedentary' %}selected{% endif %}>Sedentary</option>
+            <option value="light" {% if profile.activity_level=='light' %}selected{% endif %}>Light</option>
+            <option value="moderate" {% if profile.activity_level=='moderate' %}selected{% endif %}>Moderate</option>
+            <option value="active" {% if profile.activity_level=='active' %}selected{% endif %}>Active</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="muted">Diet Type</label>
+          <select name="diet_type" class="w-full p-2 rounded text-black">
+            <option value="veg" {% if profile.diet_type=='veg' %}selected{% endif %}>Veg</option>
+            <option value="vegan" {% if profile.diet_type=='vegan' %}selected{% endif %}>Vegan</option>
+            <option value="non-veg" {% if profile.diet_type=='non-veg' %}selected{% endif %}>Non-veg</option>
+            <option value="eggetarian" {% if profile.diet_type=='eggetarian' %}selected{% endif %}>Eggetarian</option>
+          </select>
+        </div>
+        <div>
+          <label class="muted">Training level</label>
+          <select name="training_level" class="w-full p-2 rounded text-black">
+            <option value="beginner" {% if profile.training_level=='beginner' %}selected{% endif %}>Beginner</option>
+            <option value="intermediate" {% if profile.training_level=='intermediate' %}selected{% endif %}>Intermediate</option>
+            <option value="pro" {% if profile.training_level=='pro' %}selected{% endif %}>Pro</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="muted">Lifestyle (student/employee/athlete)</label>
+      <input name="lifestyle" value="{{ profile.lifestyle }}" class="w-full p-2 rounded text-black">
+
+      <label class="muted">Allergies</label>
+      <input name="allergies" value="{{ profile.allergies }}" class="w-full p-2 rounded text-black">
+
+      <label class="muted">Daily routine (optional)</label>
+      <input name="routine" value="{{ profile.routine }}" class="w-full p-2 rounded text-black">
+
+      <label class="muted">Daily water target (ml)</label>
+      <input name="water_target_ml" value="{{ profile.water_target_ml or 2000 }}" class="w-full p-2 rounded text-black">
+
+      <div class="mt-4">
+        <button class="bg-blue-600 px-4 py-2 rounded">Save Profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

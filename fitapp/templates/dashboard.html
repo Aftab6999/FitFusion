@@ -1,0 +1,441 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+/* -------- 🍀 LEVEL 3 UI STYLES -------- */
+.glass {
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.card-hover {
+    transition: all .25s ease;
+}
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+}
+
+/* Animated glow */
+.glow {
+    animation: glowPulse 3s infinite ease-in-out;
+}
+@keyframes glowPulse {
+    0% { box-shadow: 0 0 8px rgba(96, 165, 250, 0.35); }
+    50% { box-shadow: 0 0 18px rgba(96, 165, 250, 0.65); }
+    100% { box-shadow: 0 0 8px rgba(96, 165, 250, 0.35); }
+}
+
+/* Energy Orb */
+.energy-orb {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #7dd3fc, #1e3a8a);
+    animation: orbFloat 4s infinite ease-in-out;
+    box-shadow: 0 0 40px rgba(125, 211, 252, 0.45);
+}
+@keyframes orbFloat {
+    0%,100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+}
+
+.badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background: rgba(255,255,255,0.08);
+}
+.badge-good {
+    background: rgba(34,197,94,0.25);
+    border: 1px solid rgba(34,197,94,0.35);
+}
+.badge-warn {
+    background: rgba(250,204,21,0.25);
+    border: 1px solid rgba(250,204,21,0.4);
+}
+</style>
+
+<div class="max-w-7xl mx-auto p-4">
+
+    <!-- ✨ Header -->
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-4xl font-bold tracking-tight">
+                Welcome back, {{ current_user.profile.name }} ✨
+            </h1>
+            <p class="text-gray-400 mt-1 text-md">Your fitness journey, beautifully visualized.</p>
+        </div>
+
+        <!-- Energy orb -->
+        <div class="energy-orb"></div>
+    </div>
+
+     <!-- NEW REPORT BUTTONS -->
+    <div class="flex gap-4 mb-8">
+        <a href="/export/weekly.pdf" class="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg">📄 Weekly PDF Report</a>
+        <!-- <button onclick="sendWaterReminder()"
+        class="px-4 py-2 bg-indigo-500 hover:bg-indigo-600 rounded-lg">
+        ⏰ Send Water Reminder
+        </button>
+
+        <a href="/reminder/daily"
+           class="px-4 py-2 bg-indigo-500 hover:bg-indigo-600 rounded-lg">
+           ⏰ Send Today’s Reminder
+        </a> -->
+
+        <a href="/badges" class="px-4 py-2 bg-amber-400 hover:bg-amber-500 rounded-lg text-black">🏅 My Badges</a>
+    </div>
+    
+
+    <!-- Toast Notification -->
+     <div id="toast"
+     class="fixed bottom-6 right-6 bg-green-600 text-white px-6 py-3 rounded-xl shadow-lg hidden z-50 transition">
+     ✅ Reminder sent successfully!
+    </div> 
+
+    <!-- ✨ Motivation -->
+    <div class="glass p-5 rounded-2xl shadow-lg mb-10 card-hover glow">
+        <h2 class="text-xl font-semibold text-blue-300">🔥 Daily Motivation</h2>
+        <p id="quoteText" class="text-lg italic mt-2 text-gray-200"></p>
+    </div>
+
+    <!-- ✨ Metrics Grid -->
+    <div class="grid md:grid-cols-4 gap-5 mb-12">
+
+        <div class="glass p-5 rounded-2xl text-center card-hover">
+            <div class="text-gray-400 text-sm">Calories Intake</div>
+            <div class="text-4xl font-bold text-blue-300 mt-1">{{ total_intake }}</div>
+        </div>
+
+        <div class="glass p-5 rounded-2xl text-center card-hover">
+            <div class="text-gray-400 text-sm">Calories Burned</div>
+            <div class="text-4xl font-bold text-red-300 mt-1">{{ total_burn }}</div>
+        </div>
+
+        <!-- <div class="glass p-5 rounded-2xl text-center card-hover">
+            <div class="text-gray-400 text-sm">Water Intake</div>
+            <div class="text-4xl font-bold text-cyan-300 mt-1">{{ water_today }} ml</div>
+        </div> -->
+
+        <div class="glass p-5 rounded-2xl text-center card-hover">
+            <div class="text-gray-400 text-sm">Wellness Score</div>
+            <div class="text-4xl font-bold text-green-300 mt-1">{{ wellness_score }}</div>
+        </div>
+
+    </div>
+
+    <!-- ✨ Personalized Plan -->
+    <div class="glass rounded-2xl p-7 shadow-lg mb-12">
+        <h2 class="text-3xl font-semibold mb-4">Your Daily Plan</h2>
+
+        <div class="grid md:grid-cols-3 gap-5">
+
+            <!-- Nutrition -->
+            <div class="glass p-5 rounded-xl card-hover">
+                <h3 class="text-xl font-semibold mb-2">🍽 Nutrition</h3>
+                <p><strong>Calories:</strong> {{ health.calorie_target }}</p>
+                <p><strong>Protein:</strong> {{ health.protein_g }} g</p>
+                <p><strong>Carbs:</strong> {{ health.carbs_g }} g</p>
+                <p><strong>Fat:</strong> {{ health.fat_g }} g</p>
+            </div>
+
+            <!-- Workout Suggestion -->
+            <div class="glass p-5 rounded-xl card-hover">
+                <h3 class="text-xl font-semibold mb-2">💪 Workout</h3>
+                <p class="text-gray-300">{{ workout_plan }}</p>
+            </div>
+
+            <!-- Meal Suggestion -->
+            <div class="glass p-5 rounded-xl card-hover">
+                <h3 class="text-xl font-semibold mb-2">🥗 Meal</h3>
+                <p class="text-gray-300">{{ meal_plan }}</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ✨ Big Weekly Analytics Section -->
+    <h2 class="text-3xl font-semibold mb-4">📊 Weekly Analytics</h2>
+
+    <div class="glass p-7 rounded-2xl mb-12 shadow-lg">
+        <canvas id="calorieChart" class="mb-10"></canvas>
+        <canvas id="weeklyMacroChart" class="mb-10"></canvas>
+        <canvas id="weeklyWeightChart" class="mb-10"></canvas>
+
+        <!-- Achievement badges -->
+        <div class="flex gap-3 mt-6">
+            <span class="badge badge-good">🔥 Active Week</span>
+            <span class="badge badge-warn">⚠ Improve Protein</span>
+        </div>
+    </div>
+
+    <!-- ✨ Today macro pie -->
+<h2 class="text-3xl font-semibold mb-4">Macros (Today)</h2>
+
+<div class="glass p-6 rounded-2xl shadow-lg mb-12 flex justify-center">
+    <div style="width:260px; height:260px;">
+        <canvas id="macroToday"></canvas>
+    </div>
+</div>
+
+<p class="text-gray-400 text-sm text-center -mt-6 mb-10">
+    Distribution of carbohydrates, protein, and fats based on today’s intake
+</p>
+
+
+    <!-- ✨ Consistency Heatmap -->
+    <h2 class="text-3xl font-semibold mb-4">Consistency (30 Days)</h2>
+    <div class="grid grid-cols-15 gap-1 mb-10" id="heatmap"></div>
+
+    <style>
+        .heat-box { width: 16px; height: 16px; border-radius: 6px; background: rgba(255,255,255,0.05); }
+        .heat-1 { background: #475569; }
+        .heat-2 { background: #38bdf8; }
+        .heat-3 { background: #0ea5e9; }
+        .heat-4 { background: #0284c7; }
+    </style>
+
+    <!-- ✨ Today’s activity -->
+    <h2 class="text-3xl font-semibold mb-4">Today's Activity</h2>
+    <div class="grid md:grid-cols-2 gap-6 mb-12">
+
+        <!-- Food -->
+        <div class="glass p-6 rounded-2xl shadow-lg">
+            <h3 class="text-xl font-semibold mb-4">🍽 Food Logged</h3>
+
+            {% if food_today|length == 0 %}
+                <p class="text-gray-500">Nothing logged yet.</p>
+            {% endif %}
+
+            {% for f in food_today %}
+                <div class="glass p-3 rounded-xl mb-2 flex justify-between card-hover">
+                    <span>{{ f.name }}</span>
+                    <span class="text-green-300">{{ f.calories }} cal</span>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Workouts -->
+        <div class="glass p-6 rounded-2xl shadow-lg">
+            <h3 class="text-xl font-semibold mb-4">💪 Workouts Logged</h3>
+
+            {% if workout_today|length == 0 %}
+                <p class="text-gray-500">No workouts today.</p>
+            {% endif %}
+
+            {% for w in workout_today %}
+                <div class="glass p-3 rounded-xl mb-2 flex justify-between card-hover">
+                    <span>{{ w.type }} — {{ w.duration_min }} min</span>
+                    <span class="text-blue-300">{{ w.est_calories_burn }} cal</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ✨ Insights -->
+    <h2 class="text-3xl font-semibold mb-4">📈 Insights</h2>
+    <div class="glass p-6 rounded-2xl shadow-lg mb-16">
+        <ul id="insightList" class="list-disc ml-6 text-gray-300"></ul>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+/* ------------------- SAFE QUOTE ------------------- */
+const quoteBox = document.getElementById("quoteText");
+if (quoteBox) {
+    const quotes = [
+        "Small progress is still progress.",
+        "Discipline beats motivation.",
+        "You are stronger than you think.",
+        "Consistency compounds.",
+        "One good workout can change your day."
+    ];
+    quoteBox.innerText = quotes[Math.floor(Math.random() * quotes.length)];
+}
+
+/* ---------- TODAY MACROS (SAFE DEFAULTS) ---------- */
+const carbs = Number({{ total_carbs | default(0) }});
+const protein = Number({{ total_protein | default(0) }});
+const fat = Number({{ total_fat | default(0) }});
+
+/* ---------- TODAY MACRO PIE ---------- */
+const macroCanvas = document.getElementById("macroToday");
+if (macroCanvas) {
+    new Chart(macroCanvas, {
+        type: "pie",
+        data: {
+            labels: ["Carbs", "Protein", "Fat"],
+            datasets: [{
+                data: [carbs, protein, fat],
+                backgroundColor: ["#60a5fa", "#22c55e", "#fb7185"],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: "bottom" }
+            }
+        }
+    });
+}
+
+/* ---------- HEATMAP ---------- */
+fetch("/api/heatmap")
+    .then(r => r.json())
+    .then(data => {
+        const wrap = document.getElementById("heatmap");
+        if (!wrap) return;
+
+        wrap.innerHTML = "";
+        for (let i = 30; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const key = d.toISOString().split("T")[0];
+            const c = data[key] || 0;
+
+            let cls = "heat-box";
+            if (c >= 4) cls += " heat-4";
+            else if (c === 3) cls += " heat-3";
+            else if (c === 2) cls += " heat-2";
+            else if (c === 1) cls += " heat-1";
+
+            const box = document.createElement("div");
+            box.className = cls;
+            wrap.appendChild(box);
+        }
+    });
+
+/* ---------- WEEKLY ANALYTICS ---------- */
+fetch("/api/dashboard/weekly_stats")
+    .then(r => r.json())
+    .then(data => {
+        if (!data || !data.food || Object.keys(data.food).length === 0) return;
+        buildWeekly(data);
+        buildInsights(data);
+    });
+
+function buildWeekly(data) {
+    const labels = Object.keys(data.food);
+
+    const intake = labels.map(d => data.food[d]?.cal || 0);
+    const burn = labels.map(d => data.workout?.[d]?.burn || 0);
+
+    const calCanvas = document.getElementById("calorieChart");
+    if (calCanvas) {
+        new Chart(calCanvas, {
+            type: "line",
+            data: {
+                labels,
+                datasets: [
+                    { label: "Calories Intake", data: intake, borderColor: "#60a5fa", tension: 0.4 },
+                    { label: "Calories Burned", data: burn, borderColor: "#fb7185", tension: 0.4 }
+                ]
+            }
+        });
+    }
+
+    const macroCanvas = document.getElementById("weeklyMacroChart");
+    if (macroCanvas) {
+        new Chart(macroCanvas, {
+            type: "bar",
+            data: {
+                labels,
+                datasets: [
+                    { label: "Protein", data: labels.map(d => data.food[d]?.protein || 0), backgroundColor: "#22c55e" },
+                    { label: "Carbs", data: labels.map(d => data.food[d]?.carbs || 0), backgroundColor: "#60a5fa" },
+                    { label: "Fat", data: labels.map(d => data.food[d]?.fat || 0), backgroundColor: "#fb7185" }
+                ]
+            }
+        });
+    }
+
+    if (data.weight && data.weight.length) {
+        const wCanvas = document.getElementById("weeklyWeightChart");
+        if (wCanvas) {
+            new Chart(wCanvas, {
+                type: "line",
+                data: {
+                    labels: data.weight.map(w => w.date),
+                    datasets: [
+                        { label: "Weight (kg)", data: data.weight.map(w => w.weight), borderColor: "#a78bfa", tension: 0.4 }
+                    ]
+                }
+            });
+        }
+    }
+}
+
+/* ---------- INSIGHTS (SAFE) ---------- */
+function buildInsights(data) {
+    const ul = document.getElementById("insightList");
+    if (!ul) return;
+    ul.innerHTML = "";
+
+    const labels = Object.keys(data.food);
+    let insights = [];
+
+    let avgProtein = labels.reduce((s, d) => s + (data.food[d]?.protein || 0), 0) / labels.length;
+    if (avgProtein < 50) insights.push("🥚 Protein intake is low. Add eggs, dal, paneer, chicken.");
+
+    let avgBurn = labels.reduce((s, d) => s + (data.workout?.[d]?.burn || 0), 0) / labels.length;
+    if (avgBurn < 150) insights.push("🚶 Add a 20-minute walk to improve calorie burn.");
+
+    if (!insights.length) insights.push("🔥 Excellent consistency this week. Keep it up!");
+
+    insights.forEach(i => {
+        const li = document.createElement("li");
+        li.innerText = i;
+        ul.appendChild(li);
+    });
+}
+</script>
+
+
+
+<script>
+function sendReminder() {
+    fetch("/reminder/water")
+        .then(res => res.json())
+        .then(data => {
+            showToast("📧 Reminder sent successfully!");
+        })
+        .catch(() => {
+            showToast("❌ Failed to send reminder");
+        });
+}
+
+function showToast(message) {
+    const toast = document.createElement("div");
+    toast.innerText = message;
+    toast.style.position = "fixed";
+    toast.style.bottom = "30px";
+    toast.style.right = "30px";
+    toast.style.background = "#22c55e";
+    toast.style.color = "white";
+    toast.style.padding = "12px 20px";
+    toast.style.borderRadius = "12px";
+    toast.style.boxShadow = "0 10px 25px rgba(0,0,0,0.3)";
+    toast.style.zIndex = "9999";
+    toast.style.cursor = "pointer";
+
+    toast.onclick = () => toast.remove();
+
+    document.body.appendChild(toast);
+
+    setTimeout(() => {
+        toast.remove();
+    }, 5000);
+}
+</script>
+
+
+{% endblock %}

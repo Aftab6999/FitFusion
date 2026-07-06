@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto p-4">
+    <h1 class="text-3xl font-bold mb-4">My Badges 🎖️</h1>
+
+    {% if badges and badges|length > 0 %}
+        <div class="grid md:grid-cols-3 gap-4">
+            {% for b in badges %}
+                <div class="bg-gray-800 p-4 rounded-xl flex gap-3 items-start">
+                    <div class="w-12 h-12 flex items-center justify-center rounded-full bg-blue-600 text-white font-bold">
+                        <!-- you can replace this with an icon image -->
+                        {{ loop.index }}
+                    </div>
+                    <div>
+                        <div class="font-semibold text-lg">{{ b.title }}</div>
+                        <div class="text-sm text-gray-400">{{ b.desc }}</div>
+                        <div class="text-xs text-gray-500 mt-1">Awarded: {{ b.awarded_at.split("T")[0] }}</div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-gray-400">You don't have any badges yet. Start logging meals and workouts to earn badges!</p>
+    {% endif %}
+</div>
+{% endblock %}

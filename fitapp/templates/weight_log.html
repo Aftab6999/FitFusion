@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <h1 class="text-3xl font-bold mb-4">Weight Log</h1>
+
+  <!-- NEW BUTTONS -->
+  <div class="flex gap-3 mb-5">
+      <a href="/reports/pdf" class="px-3 py-2 bg-red-600 rounded hover:bg-red-700">📄 Weekly PDF</a>
+  </div>
+
+
+  <form method="POST" class="card p-4 mb-6">
+    <label class="muted">Weight (kg)</label>
+    <input name="weight" required class="w-full p-2 rounded text-black" placeholder="e.g., 67.5">
+    <div class="mt-3">
+      <button class="bg-blue-600 px-4 py-2 rounded">Add Weight</button>
+    </div>
+  </form>
+
+  <div class="card p-4">
+    <h3 class="font-semibold mb-3">History</h3>
+    {% for w in logs %}
+      <div class="flex justify-between py-2 border-b border-white/3">
+        <div>{{ w.log_date }}</div>
+        <div class="font-semibold">{{ w.weight_kg }} kg</div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="max-w-3xl mx-auto">
+
+  <h1 class="text-3xl font-bold mb-6">Food Log</h1>
+
+   <!-- NEW BUTTONS -->
+    <div class="flex gap-3 mb-5">
+        <a href="/reports/pdf" class="px-3 py-2 bg-red-600 rounded hover:bg-red-700">📄 Weekly PDF</a>
+    </div>
+
+  <form method="POST" class="card p-6 rounded-xl mb-8" id="foodForm">
+    <label class="block mb-2 text-gray-300 font-semibold">Food Item</label>
+
+    <div class="relative">
+      <input id="foodInput" name="name" autocomplete="off" required
+             class="w-full p-3 rounded text-black" placeholder="e.g., 2 eggs, 150g paneer, 1 chapati, 1 apple">
+      <div id="suggestBox" class="absolute left-0 right-0 mt-1 bg-white text-black rounded shadow-lg hidden max-h-48 overflow-y-auto z-50"></div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-3 mb-4 mt-4">
+      <input id="calField" name="calories" placeholder="Calories" class="p-2 rounded text-black" required>
+      <input id="carbField" name="carbs" placeholder="Carbs (g)" class="p-2 rounded text-black">
+      <input id="proteinField" name="protein" placeholder="Protein (g)" class="p-2 rounded text-black">
+      <input id="fatField" name="fat" placeholder="Fat (g)" class="p-2 rounded text-black">
+    </div>
+
+    <div class="flex gap-3">
+      <button class="bg-blue-600 hover:bg-blue-500 rounded px-4 py-2">Add Food</button>
+      <button type="button" id="pasteSuggestion" class="bg-gray-700 hover:bg-gray-600 rounded px-4 py-2">Use last suggested</button>
+    </div>
+  </form>
+
+  <h2 class="text-xl font-semibold mb-4">History</h2>
+
+  {% for f in items %}
+    <div class="card p-4 rounded mb-3">
+      <div class="flex justify-between">
+        <div>{{ f.name }}</div>
+        <div class="text-green-300">{{ f.calories }} cal</div>
+      </div>
+    </div>
+  {% endfor %}
+
+</div>
+
+<script>
+  const foodInput = document.getElementById("foodInput");
+  const suggestBox = document.getElementById("suggestBox");
+  const calField = document.getElementById("calField");
+  const carbField = document.getElementById("carbField");
+  const proteinField = document.getElementById("proteinField");
+  const fatField = document.getElementById("fatField");
+
+  // debounce helper
+  let timer = null;
+  foodInput.addEventListener("input", (e) => {
+    clearTimeout(timer);
+    const text = e.target.value.trim();
+    if (text.length < 2) {
+      suggestBox.classList.add("hidden");
+      return;
+    }
+    timer = setTimeout(()=> {
+      // suggestions
+      fetch("/api/suggest_food?q=" + encodeURIComponent(text))
+        .then(r=>r.json())
+        .then(list => {
+          if (!list || list.length===0) { suggestBox.classList.add("hidden"); return; }
+          suggestBox.innerHTML = list.map(it => `<div class="px-3 py-2 cursor-pointer hover:bg-gray-100" data-name="${it}">${it}</div>`).join("");
+          suggestBox.classList.remove("hidden");
+        }).catch(()=> suggestBox.classList.add("hidden"));
+
+      // nutrition auto-lookup
+      fetch("/api/food/lookup?query=" + encodeURIComponent(text))
+        .then(r=>r.json())
+        .then(data => {
+          if (!data) return;
+          calField.value = data.calories ?? "";
+          carbField.value = data.carbs ?? "";
+          proteinField.value = data.protein ?? "";
+          fatField.value = data.fat ?? "";
+          // store last suggestion for quick paste
+          localStorage.setItem('lastSuggestedMeal', JSON.stringify({ name: data.name, calories: data.calories, carbs: data.carbs, protein: data.protein, fat: data.fat }));
+        }).catch(err => console.log("lookup err", err));
+    }, 250);
+  });
+
+  // click on suggestion
+  suggestBox.addEventListener("click", (ev) => {
+    const row = ev.target.closest("div[data-name]");
+    if (!row) return;
+    const name = row.dataset.name;
+    foodInput.value = name;
+    suggestBox.classList.add("hidden");
+    fetch("/api/food/lookup?query=" + encodeURIComponent(name))
+      .then(r=>r.json())
+      .then(data=>{
+        calField.value = data.calories ?? "";
+        carbField.value = data.carbs ?? "";
+        proteinField.value = data.protein ?? "";
+        fatField.value = data.fat ?? "";
+        localStorage.setItem('lastSuggestedMeal', JSON.stringify({ name: data.name, calories: data.calories, carbs: data.carbs, protein: data.protein, fat: data.fat }));
+      }).catch(()=>{});
+  });
+
+  // hide when clicking out
+  document.addEventListener("click", (e)=> {
+    if (!suggestBox.contains(e.target) && e.target !== foodInput) suggestBox.classList.add("hidden");
+  });
+
+  // paste suggestion button
+  document.getElementById("pasteSuggestion").addEventListener("click", ()=>{
+    const s = localStorage.getItem('lastSuggestedMeal');
+    if (!s) { alert("No suggestion stored yet."); return; }
+    const data = JSON.parse(s);
+    foodInput.value = data.name || "";
+    calField.value = data.calories || "";
+    carbField.value = data.carbs || "";
+    proteinField.value = data.protein || "";
+    fatField.value = data.fat || "";
+  });
+
+  // if opened from dashboard meal rotation fill
+  window.addEventListener("load", ()=>{
+    const suggested = localStorage.getItem('suggestedMeal');
+    if (suggested) {
+      foodInput.value = suggested;
+      // trigger lookup
+      fetch("/api/food/lookup?query=" + encodeURIComponent(suggested))
+        .then(r=>r.json()).then(data=>{
+          calField.value = data.calories || "";
+          carbField.value = data.carbs || "";
+          proteinField.value = data.protein || "";
+          fatField.value = data.fat || "";
+        });
+      localStorage.removeItem('suggestedMeal');
+    }
+  });
+</script>
+
+{% endblock %}
